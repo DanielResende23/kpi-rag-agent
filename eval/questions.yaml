@@ -1,0 +1,63 @@
+# Golden set: each question lists the document that must be retrieved (when it is a docs question)
+# and facts that must appear in the answer. Facts are matched case-insensitively, ignoring accents.
+- id: q01
+  question: Qual é a meta de SLA de primeira resposta no WhatsApp?
+  expected_doc: 01-definicao-de-kpis
+  facts: ["15 minutos"]
+- id: q02
+  question: Contatos resolvidos pelo chatbot entram no cálculo do SLA?
+  expected_doc: 01-definicao-de-kpis
+  facts: ["não"]
+- id: q03
+  question: Por que a meta de utilização do planejamento é 85% e não 100%?
+  expected_doc: 05-planejamento-de-capacidade
+  facts: ["95%"]
+- id: q04
+  question: O que causou a queda do SLA em abril de 2026?
+  expected_doc: 03-postmortem-incidente-cobranca-2026
+  facts: ["cobrança", "contrato"]
+- id: q05
+  question: Qual foi o SLA na semana de 06/04/2026?
+  facts: ["74,2"]
+  needs_sql: true
+- id: q06
+  question: Quantos contatos a operação recebeu na semana que começou em 06/04/2026?
+  facts: ["8.389"]
+  needs_sql: true
+- id: q07
+  question: Qual percentual dos contatos de pagamento no Chat o chatbot resolve?
+  expected_doc: 04-chatbot-segunda-via-de-boleto
+  facts: ["46%"]
+- id: q08
+  question: Quando o SLA do dia fica abaixo de 85%, o que deve ser feito?
+  expected_doc: 02-politica-de-sla-e-escalonamento
+  facts: ["remaneja"]
+- id: q09
+  question: Qual canal teve o pior SLA na semana de 06/04/2026?
+  facts: ["whatsapp"]
+  needs_sql: true
+- id: q10
+  question: Quais são as etapas da pauta da weekly review?
+  expected_doc: 06-ritual-weekly-review
+  facts: ["plano de ação", "causa raiz"]
+- id: q11
+  question: Quanto o CSAT caiu na semana do incidente e qual é a meta?
+  expected_doc: 01-definicao-de-kpis
+  facts: ["82%", "76"]
+  needs_sql: true
+- id: q12
+  question: Quantos agentes por dia serão necessários em agosto de 2026?
+  expected_doc: 05-planejamento-de-capacidade
+  facts: ["37,8"]
+- id: q13
+  question: Qual motivo de contato teve mais volume na semana de 06/04/2026?
+  facts: ["pagamento"]
+  needs_sql: true
+- id: q14
+  question: O que fazer primeiro quando o volume de contatos sobe sem explicação?
+  expected_doc: 08-playbook-pico-de-contatos
+  facts: ["confirmar"]
+- id: q15
+  question: Qual foi o faturamento da empresa em 2025?
+  facts: ["não"]
+  out_of_scope: true

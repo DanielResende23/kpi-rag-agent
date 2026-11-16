@@ -1,0 +1,13 @@
+﻿# Python
+__pycache__/
+*.py[oc]
+.venv
+.pytest_cache/
+
+# secrets
+.env
+
+# embeddings index is rebuilt by agent.ingest
+data/index.parquet
+
+eval/run.log
