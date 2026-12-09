@@ -39,6 +39,7 @@ def ask_all(questions: list[dict]) -> list[dict]:
             "sql_expected": bool(q.get("needs_sql")),
             "seconds": round(elapsed, 1),
             "answer": answer.text.replace("\n", " "),
+            "sql": " ;; ".join(s.replace("\n", " ") for s in answer.sql),
         })
         print(f"{q['id']} retrieval={rows[-1]['retrieval_hit']} sql={rows[-1]['used_sql']} ({elapsed:.1f}s)")
         time.sleep(1)  # stay inside free-tier rate limits

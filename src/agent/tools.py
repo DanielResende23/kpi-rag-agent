@@ -44,6 +44,9 @@ TOOL_SPECS = [
             "- kpi_weekly(week_start, active_contracts, contacts, bot_contained, human_contacts, met_sla_contacts, "
             "workload_minutes, capacity_minutes, contact_rate_per_1k_day, sla_pct, aht_minutes, utilization, "
             "reopen_pct, csat_pct, bot_containment_pct, contacts_wow, sla_pct_wow_pp, csat_pct_wow_pp)\n"
+            "  Variação contra a semana anterior: contacts_wow (variação relativa do volume, em fração: -0,12 = -12%), "
+            "sla_pct_wow_pp e csat_pct_wow_pp (diferença da taxa, em fração: -0,05 = -5 p.p.). "
+            "Use-as quando a pergunta for quanto algo subiu, caiu ou variou.\n"
             "- kpi_weekly_reason(week_start, contact_reason, contacts, sla_pct)\n"
             "- kpi_weekly_channel(week_start, channel, human_contacts, frt_p50_minutes, frt_p90_minutes, sla_pct)"
         ),
