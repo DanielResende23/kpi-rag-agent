@@ -46,7 +46,7 @@ flowchart LR
 
 ## Avaliação
 
-15 perguntas com fatos esperados ([`eval/questions.yaml`](eval/questions.yaml)): 9 só de documentação, 4 só de número, 1 que pede os dois (q11: queda do CSAT pelo SQL e meta pelo documento) e 1 fora do escopo. Por isso as linhas abaixo contam 10 perguntas de documentação e 5 de número. O script ([`eval/run_eval.py`](eval/run_eval.py)) roda o agente de verdade e grava o resultado em [`eval/results.md`](eval/results.md), com o que faltou em cada resposta e, a partir de agora, o SQL que o agente gerou em cada pergunta.
+15 perguntas com fatos esperados ([`eval/questions.yaml`](eval/questions.yaml)): 9 só de documentação, 4 só de número, 1 que pede os dois (q11: queda do CSAT pelo SQL e meta pelo documento) e 1 fora do escopo. Por isso as linhas abaixo contam 10 perguntas de documentação e 5 de número. O script ([`eval/run_eval.py`](eval/run_eval.py)) roda o agente de verdade e grava o resultado em [`eval/results.md`](eval/results.md), com o que faltou em cada resposta; o [`eval/results.csv`](eval/results.csv) guarda também a resposta completa e o SQL que o agente gerou em cada pergunta.
 
 O avaliador ([`scoring.py`](src/agent/scoring.py)) é mais rígido do que uma busca por palavras-chave:
 
@@ -56,13 +56,13 @@ O avaliador ([`scoring.py`](src/agent/scoring.py)) é mais rígido do que uma bu
 
 | Métrica | Resultado |
 |---|---|
-| Respostas com todos os fatos e números esperados | **14 de 15 (93%)** |
+| Respostas com todos os fatos e números esperados | **15 de 15 (100%)** |
 | Documento certo entre os 4 trechos recuperados | **10 de 10 (100%)** |
 | Usou SQL quando a pergunta pedia número | **5 de 5 (100%)** |
 | Pergunta fora do escopo ("faturamento de 2025") | Respondeu que não encontrou, sem inventar |
-| Tempo médio por resposta | 5,0 s (Gemini 3.5 Flash Lite, plano gratuito) |
+| Tempo médio por resposta | 7,3 s (Gemini 3.5 Flash Lite, plano gratuito) |
 
-As respostas são as mesmas da rodada com o modelo; só a régua mudou. Com a checagem antiga, por palavras-chave, o resultado era 15 de 15. Com a régua nova, a nota foi recalculada a partir das respostas salvas (`--rescore`, sem chamar a API) e caiu para **14 de 15**: a q11 pergunta *quanto* o CSAT caiu, e a resposta traz o nível (76,2%) e a meta (82%), mas não a queda em si (−6,7 p.p. contra a semana anterior, que está em `csat_pct_wow_pp`). Antes, a q11 passava porque bastava o texto conter "76". Um teste garante que as respostas salvas, avaliadas com as regras atuais, continuam dando esse resultado.
+Com a checagem antiga, por palavras-chave, o resultado era 15 de 15. Quando a régua ficou mais rígida, as respostas salvas foram recalculadas (`--rescore`, sem chamar a API) e a nota caiu para **14 de 15**: a q11 pergunta *quanto* o CSAT caiu, e a resposta trazia o nível (76,2%) e a meta (82%), mas não a queda em si (−6,7 p.p. contra a semana anterior, que está em `csat_pct_wow_pp`). Antes, a q11 passava porque bastava o texto conter "76". A correção foi no agente, não na régua nem na pergunta: o prompt de sistema e a descrição do `run_sql` passaram a pedir que, em perguntas de quanto um indicador subiu ou caiu, o agente consulte as colunas de variação semanal (ou calcule a diferença) e diga a variação em p.p. junto do valor do período e do anterior. Numa nova rodada completa com o modelo, o resultado foi **15 de 15**; na q11, a resposta agora traz 76,2%, a queda de 6,6 p.p. contra 82,9% na semana anterior (dentro da tolerância de ±0,1 em relação a 6,7) e a meta de 82%. Um teste garante que as respostas salvas, avaliadas com as regras atuais, continuam dando esse resultado.
 
 Na primeira rodada, o avaliador também marcou como erro a resposta "46,0%" quando o esperado era "46%". Comparar números, e não texto, resolve isso de vez.
 

@@ -46,7 +46,7 @@ flowchart LR
 
 ## Evaluation
 
-15 questions with expected facts ([`eval/questions.yaml`](eval/questions.yaml)): 9 docs-only, 4 number-only, 1 that needs both (q11: CSAT drop from SQL and the target from the docs) and 1 out of scope. That is why the rows below count 10 docs questions and 5 number questions. The script ([`eval/run_eval.py`](eval/run_eval.py)) runs the real agent and saves the result to [`eval/results.md`](eval/results.md), with what each answer missed and, from now on, the SQL the agent generated for each question.
+15 questions with expected facts ([`eval/questions.yaml`](eval/questions.yaml)): 9 docs-only, 4 number-only, 1 that needs both (q11: CSAT drop from SQL and the target from the docs) and 1 out of scope. That is why the rows below count 10 docs questions and 5 number questions. The script ([`eval/run_eval.py`](eval/run_eval.py)) runs the real agent and saves the result to [`eval/results.md`](eval/results.md), with what each answer missed; [`eval/results.csv`](eval/results.csv) also keeps the full answer and the SQL the agent generated for each question.
 
 The grader ([`scoring.py`](src/agent/scoring.py)) is stricter than a keyword search:
 
@@ -56,13 +56,13 @@ The grader ([`scoring.py`](src/agent/scoring.py)) is stricter than a keyword sea
 
 | Metric | Result |
 |---|---|
-| Answers with every expected fact and number | **14 of 15 (93%)** |
+| Answers with every expected fact and number | **15 of 15 (100%)** |
 | Right document among the 4 retrieved chunks | **10 of 10 (100%)** |
 | Used SQL when the question needed a number | **5 of 5 (100%)** |
 | Out-of-scope question ("2025 revenue") | Said it found nothing, no guessing |
-| Average time per answer | 5.0 s (Gemini 3.5 Flash Lite, free tier) |
+| Average time per answer | 7.3 s (Gemini 3.5 Flash Lite, free tier) |
 
-The answers are the same as in the model run; only the grading changed. The old keyword check gave 15 of 15. The new rules re-graded the saved answers (`--rescore`, no API calls) and the score dropped to **14 of 15**: q11 asks *how much* CSAT dropped, and the answer gives the level (76.2%) and the target (82%) but not the drop itself (−6.7 p.p. vs the previous week, in `csat_pct_wow_pp`). Before, q11 passed because the text only had to contain "76". A test makes sure the saved answers, graded by the current rules, keep giving this result.
+The old keyword check gave 15 of 15. When the grading got stricter, the saved answers were re-graded (`--rescore`, no API calls) and the score dropped to **14 of 15**: q11 asks *how much* CSAT dropped, and the answer gave the level (76.2%) and the target (82%) but not the drop itself (−6.7 p.p. vs the previous week, in `csat_pct_wow_pp`). Before, q11 passed because the text only had to contain "76". The fix went into the agent, not into the grader or the question: the system prompt and the `run_sql` description now tell the agent that, when a question asks how much a metric rose or fell, it should query the week-over-week columns (or compute the difference) and state the change in p.p. together with the period's value and the previous one. In a new full run with the model the result was **15 of 15**; for q11 the answer now gives 76.2%, the 6.6 p.p. drop from 82.9% the week before (within the ±0.1 tolerance around 6.7) and the 82% target. A test makes sure the saved answers, graded by the current rules, keep giving this result.
 
 In the first run the grader also flagged "46,0%" as wrong when "46%" was expected. Comparing numbers instead of text settles that for good.
 

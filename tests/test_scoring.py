@@ -73,8 +73,8 @@ def test_every_golden_question_has_a_checkable_expectation():
 
 
 def test_committed_answers_rescore_to_the_published_result():
-    """Guards the README: the saved answers, graded by the current rules, give 14 of 15 (q11 misses the drop)."""
+    """Guards the README: the saved answers, graded by the current rules, give 15 of 15."""
     questions = {q["id"]: q for q in yaml.safe_load((EVAL / "questions.yaml").read_text(encoding="utf-8"))}
     answers = pd.read_csv(EVAL / "results.csv")
     failed = [i for i, a in zip(answers["id"], answers["answer"], strict=True) if not score_answer(a, questions[i]).ok]
-    assert failed == ["q11"]
+    assert failed == []
