@@ -1,33 +1,40 @@
-# Golden set: each question lists the document that must be retrieved (when it is a docs question)
-# and facts that must appear in the answer. Facts are matched case-insensitively, ignoring accents.
+# Golden set. Each question lists the document that must be retrieved (when it is a docs question) and what the
+# answer must contain (rules in src/agent/scoring.py):
+# - facts: words matched at the start of a word, ignoring case and accents. A nested list means "any of".
+# - numbers: values that must appear within a tolerance, read in Brazilian or English format ("8.389", "74,2%").
+#   Expected values come from the documents in knowledge/ or from the KPI tables in data/, never from the answers.
+# - out_of_scope: the answer must say it did not find the information and must not bring a money amount.
 - id: q01
   question: Qual é a meta de SLA de primeira resposta no WhatsApp?
   expected_doc: 01-definicao-de-kpis
-  facts: ["15 minutos"]
+  facts: ["minutos"]
+  numbers: [{value: 15}]
 - id: q02
   question: Contatos resolvidos pelo chatbot entram no cálculo do SLA?
   expected_doc: 01-definicao-de-kpis
-  facts: ["não"]
+  # "não" alone is not enough: the answer must also give the reason stated in the definition
+  facts: ["não", ["denominador", "resposta humana"]]
 - id: q03
   question: Por que a meta de utilização do planejamento é 85% e não 100%?
   expected_doc: 05-planejamento-de-capacidade
-  facts: ["95%"]
+  facts: ["folga"]
+  numbers: [{value: 95}]
 - id: q04
   question: O que causou a queda do SLA em abril de 2026?
   expected_doc: 03-postmortem-incidente-cobranca-2026
   facts: ["cobrança", "contrato"]
 - id: q05
   question: Qual foi o SLA na semana de 06/04/2026?
-  facts: ["74,2"]
+  numbers: [{value: 74.2, tol: 0.05}]  # kpi_weekly.sla_pct = 0.7423
   needs_sql: true
 - id: q06
   question: Quantos contatos a operação recebeu na semana que começou em 06/04/2026?
-  facts: ["8.389"]
+  numbers: [{value: 8389}]
   needs_sql: true
 - id: q07
   question: Qual percentual dos contatos de pagamento no Chat o chatbot resolve?
   expected_doc: 04-chatbot-segunda-via-de-boleto
-  facts: ["46%"]
+  numbers: [{value: 46}]
 - id: q08
   question: Quando o SLA do dia fica abaixo de 85%, o que deve ser feito?
   expected_doc: 02-politica-de-sla-e-escalonamento
@@ -35,6 +42,7 @@
 - id: q09
   question: Qual canal teve o pior SLA na semana de 06/04/2026?
   facts: ["whatsapp"]
+  numbers: [{value: 71.8, tol: 0.05}]  # kpi_weekly_channel.sla_pct = 0.7180
   needs_sql: true
 - id: q10
   question: Quais são as etapas da pauta da weekly review?
@@ -43,12 +51,13 @@
 - id: q11
   question: Quanto o CSAT caiu na semana do incidente e qual é a meta?
   expected_doc: 01-definicao-de-kpis
-  facts: ["82%", "76"]
+  # level 76,2%, target 82% and the drop itself: -6,7 p.p. vs the week before (kpi_weekly.csat_pct_wow_pp = -0.0666)
+  numbers: [{value: 76.2, tol: 0.05}, {value: 82}, {value: 6.7, tol: 0.1}]
   needs_sql: true
 - id: q12
   question: Quantos agentes por dia serão necessários em agosto de 2026?
   expected_doc: 05-planejamento-de-capacidade
-  facts: ["37,8"]
+  numbers: [{value: 37.8, tol: 0.05}]
 - id: q13
   question: Qual motivo de contato teve mais volume na semana de 06/04/2026?
   facts: ["pagamento"]
@@ -59,5 +68,4 @@
   facts: ["confirmar"]
 - id: q15
   question: Qual foi o faturamento da empresa em 2025?
-  facts: ["não"]
   out_of_scope: true
