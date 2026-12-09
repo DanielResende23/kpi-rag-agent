@@ -35,13 +35,13 @@ flowchart LR
 
 1. **Ingestão** ([`ingest.py`](src/agent/ingest.py)): cada documento é dividido por seção `##`, e cada trecho leva o título do documento para continuar compreensível sozinho. Os embeddings ficam num Parquet.
 2. **Busca** ([`tools.py`](src/agent/tools.py)): embedding da pergunta com tarefa de *query* e os 4 trechos mais próximos por similaridade de cosseno.
-3. **SQL com guarda-corpos:** só aceita um `SELECT` (ou `WITH`). Bloqueia `DROP`, `DELETE`, `COPY`, `ATTACH`, `PRAGMA` e múltiplos comandos, e limita a resposta a 60 linhas. O banco é um DuckDB em memória com views sobre Parquet, então não há nada para estragar.
+3. **SQL com guarda-corpos:** só aceita um `SELECT` (ou `WITH`). Bloqueia `DROP`, `DELETE`, `COPY`, `ATTACH`, `PRAGMA`, funções de arquivo (`read_*`, `glob`) e múltiplos comandos, e limita a resposta a 60 linhas. O banco é um DuckDB em memória que carrega as tabelas de KPI e, em seguida, desliga o acesso externo (`enable_external_access = false`) e trava a configuração: mesmo que uma consulta passe pelo filtro de palavras, o motor não lê nem grava arquivos locais (como o `.env`), e há testes que provam isso.
 4. **Agente** ([`agent.py`](src/agent/agent.py)): loop de *function calling* com até 6 passos. O prompt de sistema obriga a usar as ferramentas, citar as fontes e dizer "não encontrei" em vez de inventar.
 5. **Camada de provedor** ([`llm.py`](src/agent/llm.py)): a mesma interface (`embed`, `chat`) para Gemini e OpenAI, com novas tentativas e espera crescente em erros 429 e 5xx.
 
 ## Avaliação
 
-15 perguntas com fatos esperados ([`eval/questions.yaml`](eval/questions.yaml)): 10 sobre documentação, 5 que pedem número e 1 fora do escopo. O script ([`eval/run_eval.py`](eval/run_eval.py)) roda o agente de verdade e grava o resultado em [`eval/results.md`](eval/results.md).
+15 perguntas com fatos esperados ([`eval/questions.yaml`](eval/questions.yaml)): 9 só de documentação, 4 só de número, 1 que pede os dois (q11: queda do CSAT pelo SQL e meta pelo documento) e 1 fora do escopo. Por isso as linhas abaixo contam 10 perguntas de documentação e 5 de número. O script ([`eval/run_eval.py`](eval/run_eval.py)) roda o agente de verdade e grava o resultado em [`eval/results.md`](eval/results.md).
 
 | Métrica | Resultado |
 |---|---|
@@ -61,7 +61,7 @@ Na primeira rodada, o avaliador marcou como erro a resposta "46,0%" quando o esp
 
 - **RAG sem framework.** São cerca de 200 linhas de Python em vez de LangChain: cada passo (fragmentação, busca, ferramentas, loop) fica visível e testável, que é o que importa para explicar e depurar.
 - **Fragmentação por seção.** A documentação já tem estrutura (`##`). Dividir por seção mantém regra e contexto juntos, e o título repetido em cada trecho evita trechos órfãos.
-- **Número vem do SQL, nunca do texto.** Os documentos citam números do incidente, mas qualquer pergunta sobre "quanto foi" passa pelo SQL, que é a fonte de verdade.
+- **Número operacional vem do SQL; número de documento vem com citação.** Perguntas sobre "quanto foi" na operação (volume, SLA, CSAT de uma semana) passam pelo SQL, que é a fonte de verdade. Números que só existem nos documentos, como metas, a contenção do chatbot (46%) ou a projeção de capacidade (37,8 agentes/dia), são citados do documento com a fonte.
 - **Provedor trocável.** `LLM_PROVIDER=gemini` ou `openai` no `.env`. O agente não conhece o SDK de nenhum dos dois.
 - **Avaliação antes de demo.** Um conjunto de perguntas com fatos esperados mede se o agente acerta, busca o documento certo e usa SQL quando precisa, inclusive numa pergunta fora do escopo.
 

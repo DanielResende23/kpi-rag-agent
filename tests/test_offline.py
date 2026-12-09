@@ -48,3 +48,39 @@ def test_only_read_only_queries_are_allowed(sql, statement):
 def test_results_are_capped(sql):
     result = sql.run("select * from kpi_weekly_reason")
     assert len(result["rows"]) <= 60
+
+
+@pytest.mark.parametrize("statement", [
+    "select * from read_text('pyproject.toml')",
+    "select * from read_csv('knowledge/01-definicao-de-kpis.md')",
+    "select * from glob('C:/Users/*')",
+    "select * from glob('*')",
+    "copy (select * from kpi_weekly) to 'leak.csv'",
+    "with x as (select 1) select * from read_blob('.env')",
+])
+def test_file_access_is_rejected(sql, statement):
+    assert "error" in sql.run(statement)
+
+
+@pytest.mark.parametrize("statement", [
+    "select * from read_text('pyproject.toml')",
+    "select * from read_csv('knowledge/01-definicao-de-kpis.md')",
+    "select * from glob('*')",
+    "copy (select 1) to 'leak.csv'",
+    "set enable_external_access = true",
+])
+def test_engine_blocks_file_access_even_without_the_keyword_filter(sql, statement):
+    """The connection itself refuses: the denylist is only a second layer."""
+    import duckdb
+
+    with pytest.raises(duckdb.Error):
+        sql.con.execute(statement).fetchall()
+    assert not Path("leak.csv").exists()
+
+
+def test_normal_select_still_works_after_lockdown(sql):
+    result = sql.run(
+        "with w as (select week_start, contacts from kpi_weekly) "
+        "select count(*) as n from w join kpi_weekly_channel c using (week_start)"
+    )
+    assert result["rows"][0][0] > 0

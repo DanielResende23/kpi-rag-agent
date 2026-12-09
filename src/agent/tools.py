@@ -13,7 +13,13 @@ from agent.config import Settings
 from agent.llm import LLM
 
 TABLES = ("kpi_weekly", "kpi_weekly_reason", "kpi_weekly_channel")
-FORBIDDEN = re.compile(r"\b(insert|update|delete|drop|create|alter|attach|copy|export|install|load|pragma|set)\b", re.I)
+# Second layer only: the real guardrail is the DuckDB connection itself (see SqlTool), which has no file or
+# network access. This denylist rejects writes and file/extension functions before they reach the engine.
+FORBIDDEN = re.compile(
+    r"\b(insert|update|delete|drop|create|alter|attach|detach|copy|export|import|install|load|pragma|set|reset|"
+    r"call|checkpoint|vacuum|use|glob|httpfs|read_\w+|\w+_scan|sniff_csv|query_table|getenv)\b",
+    re.I,
+)
 MAX_ROWS = 60
 
 TOOL_SPECS = [
@@ -69,13 +75,20 @@ class Retriever:
 
 
 class SqlTool:
-    """Read-only access: an in-memory DuckDB with views over the exported Parquet files."""
+    """Read-only access: an in-memory DuckDB holding a copy of the exported Parquet files.
+
+    The tables are loaded into memory first; then external access is switched off and the configuration is
+    locked, so file functions (read_text, read_csv, glob, COPY ... TO, ATTACH) fail inside the engine even if
+    a query gets past the keyword filter.
+    """
 
     def __init__(self, settings: Settings):
-        self.con = duckdb.connect()
+        self.con = duckdb.connect(":memory:")
         for table in TABLES:
             path = (settings.data_dir / f"{table}.parquet").as_posix()
-            self.con.execute(f"create view {table} as select * from read_parquet('{path}')")
+            self.con.execute(f"create table {table} as select * from read_parquet('{path}')")
+        self.con.execute("set enable_external_access = false")
+        self.con.execute("set lock_configuration = true")
 
     def run(self, sql: str) -> dict:
         statement = sql.strip().rstrip(";")

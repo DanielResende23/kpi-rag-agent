@@ -23,13 +23,13 @@ The answers are spread across the dashboard, the SLA policy, the post-mortem and
 
 1. **Ingestion** ([`ingest.py`](src/agent/ingest.py)): each document is split by `##` section and every chunk carries the document title so it stands alone. Embeddings are stored in Parquet.
 2. **Retrieval** ([`tools.py`](src/agent/tools.py)): the question is embedded as a *query* and the 4 closest chunks are picked by cosine similarity.
-3. **SQL with guardrails:** only one `SELECT` (or `WITH`) is accepted. `DROP`, `DELETE`, `COPY`, `ATTACH`, `PRAGMA` and multiple statements are blocked, and results are capped at 60 rows. The database is an in-memory DuckDB with views over Parquet, so there is nothing to break.
+3. **SQL with guardrails:** only one `SELECT` (or `WITH`) is accepted. `DROP`, `DELETE`, `COPY`, `ATTACH`, `PRAGMA`, file functions (`read_*`, `glob`) and multiple statements are blocked, and results are capped at 60 rows. The database is an in-memory DuckDB that loads the KPI tables and then turns off external access (`enable_external_access = false`) and locks its configuration: even if a query gets past the keyword filter, the engine cannot read or write local files (such as `.env`), and tests prove it.
 4. **Agent** ([`agent.py`](src/agent/agent.py)): a function calling loop of up to 6 steps. The system prompt forces tool use, source citations, and "not found" instead of guessing.
 5. **Provider layer** ([`llm.py`](src/agent/llm.py)): the same interface (`embed`, `chat`) for Gemini and OpenAI, with retries and growing waits on 429 and 5xx errors.
 
 ## Evaluation
 
-15 questions with expected facts ([`eval/questions.yaml`](eval/questions.yaml)): 10 about the docs, 5 that need a number and 1 out of scope. The script ([`eval/run_eval.py`](eval/run_eval.py)) runs the real agent and saves the result to [`eval/results.md`](eval/results.md).
+15 questions with expected facts ([`eval/questions.yaml`](eval/questions.yaml)): 9 docs-only, 4 number-only, 1 that needs both (q11: CSAT drop from SQL and the target from the docs) and 1 out of scope. That is why the rows below count 10 docs questions and 5 number questions. The script ([`eval/run_eval.py`](eval/run_eval.py)) runs the real agent and saves the result to [`eval/results.md`](eval/results.md).
 
 | Metric | Result |
 |---|---|
@@ -49,7 +49,7 @@ In the first run the grader flagged "46,0%" as wrong when "46%" was expected. Ma
 
 - **RAG without a framework.** About 200 lines of Python instead of LangChain: every step (chunking, retrieval, tools, loop) is visible and testable, which is what matters to explain and debug it.
 - **Chunking by section.** The docs already have structure (`##`). Splitting by section keeps a rule and its context together, and repeating the title avoids orphan chunks.
-- **Numbers come from SQL, never from text.** Documents mention incident numbers, but any "how much" question goes through SQL, the source of truth.
+- **Operational numbers come from SQL; document numbers come with a citation.** "How much" questions about the operation (volume, SLA, CSAT for a week) go through SQL, the source of truth. Numbers that only live in the documents, such as targets, chatbot containment (46%) or the capacity projection (37.8 agents/day), are cited from the document with the source.
 - **Swappable provider.** `LLM_PROVIDER=gemini` or `openai` in `.env`. The agent does not know either SDK.
 - **Evaluation before the demo.** A question set with expected facts measures whether the agent is right, retrieves the right document and uses SQL when needed, including an out-of-scope question.
 
