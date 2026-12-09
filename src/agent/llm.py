@@ -15,13 +15,12 @@ import numpy as np
 
 from agent.config import Settings
 
-
 RETRY_WAITS = (5, 15, 30, 60)
 
 
 def _with_retry(fn):
     """Retry on rate limits and temporary overload (429 / 5xx) with growing waits."""
-    for attempt, wait in enumerate((*RETRY_WAITS, None)):
+    for wait in (*RETRY_WAITS, None):
         try:
             return fn()
         except Exception as exc:  # provider SDKs raise different classes for the same HTTP codes
